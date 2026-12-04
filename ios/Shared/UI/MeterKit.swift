@@ -72,7 +72,8 @@ struct PixelText: View {
     var text: String
     var pixel: CGFloat
     var style: PixelStyle = .square
-    var color: Color
+    /// nil이면 주변 글자색(foregroundStyle)을 따른다 — 잠금화면처럼 시스템이 색을 정하는 곳
+    var color: Color?
 
     /// 폭에 맞춰 픽셀 크기를 고른다
     static func fit(_ text: String, width: CGFloat, max: CGFloat, min: CGFloat = 2) -> CGFloat {
@@ -85,7 +86,7 @@ struct PixelText: View {
         let chars = Array(text)
         let p = pixel
         let st = style
-        let col = color
+        let shading: GraphicsContext.Shading = color.map { .color($0) } ?? .foreground
         Canvas { ctx, _ in
             var x = 0
             for ch in chars {
@@ -108,7 +109,7 @@ struct PixelText: View {
                             let rr = p * 0.42
                             path = Path(ellipseIn: CGRect(x: X + p / 2 - rr, y: Y + p / 2 - rr, width: rr * 2, height: rr * 2))
                         }
-                        ctx.fill(path, with: .color(col))
+                        ctx.fill(path, with: shading)
                     }
                 }
                 x += w + 1

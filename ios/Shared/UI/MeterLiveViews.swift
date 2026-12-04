@@ -75,10 +75,11 @@ struct MeterLiveLockView: View {
                         Text(d.title).font(MeterFont.sans(17)).foregroundColor(ink.ink).lineLimit(1)
                         Spacer(minLength: 4)
                         Text(timerInterval: d.range, countsDown: true)
-                            .font(MeterFont.mono(28, .medium)).monospacedDigit()
+                            .font(MeterFont.mono(MeterFormat.isLong(d.range) ? 24 : 28, .medium)).monospacedDigit()
                             .foregroundColor(d.accent ? ink.acc : ink.ink)
                             .multilineTextAlignment(.trailing)
-                            .frame(width: 124, alignment: .trailing)
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                            .frame(width: MeterFormat.isLong(d.range) ? 130 : 96, alignment: .trailing)
                     }
                     ProgressView(timerInterval: d.range, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
                         .progressViewStyle(.linear)
@@ -123,18 +124,21 @@ enum MeterIsland {
         .frame(width: 20, height: 20)
     }
 
+    /// width는 한 시간 미만(mm:ss) 기준. 한 시간 넘게 남으면 h:mm:ss라 넓히고 글자를 줄인다.
     static func timer(_ d: MeterLiveDisplay?, size: CGFloat, width: CGFloat) -> some View {
-        Group {
+        let long = d.map { MeterFormat.isLong($0.range) } ?? false
+        return Group {
             if let d {
                 Text(timerInterval: d.range, countsDown: true)
-                    .font(MeterFont.mono(size, .medium)).monospacedDigit()
+                    .font(MeterFont.mono(long ? size * 0.88 : size, .medium)).monospacedDigit()
                     .foregroundColor(d.accent ? MeterInk.island.acc : MeterInk.island.ink)
                     .multilineTextAlignment(.trailing)
+                    .lineLimit(1).minimumScaleFactor(0.6)
             } else {
                 Text("끝").font(MeterFont.sans(size * 0.8)).foregroundColor(MeterInk.island.mid)
             }
         }
-        .frame(width: width, alignment: .trailing)
+        .frame(width: long ? width * 1.35 : width, alignment: .trailing)
     }
 
     static func expandedLeading(_ d: MeterLiveDisplay?) -> some View {

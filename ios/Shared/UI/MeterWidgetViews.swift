@@ -97,6 +97,7 @@ struct MeterPanel: View {
                     Text(timerInterval: range, countsDown: true, showsHours: false)
                         .font(MeterFont.mono(compact ? 24 : 28, .medium)).monospacedDigit()
                         .foregroundColor(ink.acc)
+                        .lineLimit(1).minimumScaleFactor(0.6)
                         .frame(width: compact ? 62 : 72, alignment: .leading)
                     Text("시작까지").font(sFont).foregroundColor(ink.ink2)
                 }
@@ -153,7 +154,8 @@ struct MeterPanel: View {
                 Text(timerInterval: range, countsDown: true)
                     .font(MeterFont.mono(compact ? 9.5 : 10.5)).monospacedDigit()
                     .foregroundColor(ink.acc)
-                    .frame(width: compact ? 44 : 50, alignment: .leading)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .frame(width: MeterFormat.isLong(range) ? (compact ? 50 : 56) : (compact ? 36 : 40), alignment: .leading)
                 Text(unit).font(MeterFont.mono(compact ? 9.5 : 10.5)).foregroundColor(ink.ink2).lineLimit(1).fixedSize()
             }
         }
@@ -267,7 +269,8 @@ struct MeterAccessoryView: View {
                 HStack(spacing: 6) {
                     Text(timerInterval: l.range, countsDown: true)
                         .font(MeterFont.mono(13, .medium)).monospacedDigit()
-                        .frame(width: 60, alignment: .leading)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(width: MeterFormat.isLong(l.range) ? 62 : 44, alignment: .leading)
                     ProgressView(timerInterval: l.range, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
                         .progressViewStyle(.linear)
                 }
@@ -287,7 +290,7 @@ struct MeterAccessoryView: View {
                     .progressViewStyle(.circular)
                     .widgetAccentable()
                 VStack(spacing: 2) {
-                    PixelText(text: l.big, pixel: l.big.count > 2 ? 2 : 3, style: l.style, color: .primary)
+                    PixelText(text: l.big, pixel: l.big.count > 2 ? 2 : 3, style: l.style, color: nil)
                     Text(l.unit).font(MeterFont.mono(9))
                 }
             } else {

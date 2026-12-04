@@ -258,6 +258,11 @@ enum MeterFormat {
         return ("\(total)", "분 남음")
     }
 
+    /// 카운트다운이 h:mm:ss로 길게 나오는지 (한 시간 이상)
+    static func isLong(_ r: ClosedRange<Date>) -> Bool {
+        r.upperBound.timeIntervalSince(r.lowerBound) >= 3600
+    }
+
     /// 12.05 (웹의 md 앞부분)
     static func monthDay(_ d: Date) -> String {
         let c = Calendar.current.dateComponents([.month, .day], from: d)

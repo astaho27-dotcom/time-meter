@@ -85,7 +85,8 @@ final class WebHost: NSObject, ObservableObject {
             ["id": "a2", "title": "공업디자인 스튜디오", "cat": "class", "src": "feed", "kind": "block", "start": now + 50 * m, "end": now + 170 * m, "place": "조형관 302"],
             ["id": "a3", "title": "렌더링 공부", "cat": "study", "src": "manual", "kind": "block", "start": now + 200 * m, "end": now + 260 * m],
             ["id": "r1", "title": "매일 스케치", "cat": "study", "src": "manual", "kind": "block",
-             "repeat": ["days": [0, 1, 2, 3, 4, 5, 6], "st": "21:00", "et": "22:00", "from": from, "until": NSNull()], "skips": [String]()],
+             "repeat": ["days": [0, 1, 2, 3, 4, 5, 6], "st": "21:00", "et": "22:00", "from": from, "until": NSNull()] as [String: Any],
+             "skips": [String]()],
             ["id": "d1", "title": "조명 과제 제출", "cat": "project", "src": "feed", "kind": "deadline", "at": dl]
         ]
         let st: [String: Any] = ["v": 1, "zoom": 2, "rev": now, "goals": [String: String](), "checks": [String: String](), "events": events]
