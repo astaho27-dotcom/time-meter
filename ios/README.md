@@ -25,7 +25,8 @@ index.html (그대로) ──bridge.js──▶ 앞으로 8일 치 일정 ──
 
 ## 설치 (Windows, Mac 없이)
 
-1. 저장소에 올리면 Actions의 **iPhone app**이 자동으로 빌드합니다. 끝난 실행의 Artifacts에서 `TimeMeter-ipa`를 받습니다.
+1. 저장소에 올리면 Actions의 **iPhone app**이 자동으로 빌드합니다. 최신 빌드는 항상 여기서 받습니다:
+   https://github.com/astaho27-dotcom/time-meter/releases/download/ios-latest/TimeMeter.ipa
 2. PC에 iTunes와 iCloud(마이크로소프트 스토어 버전 말고 Apple 사이트 설치 파일)와 [Sideloadly](https://sideloadly.io)를 설치합니다.
 3. 아이폰을 연결하고 Sideloadly에 `TimeMeter.ipa`를 끌어다 놓은 뒤 Apple ID로 설치합니다.
 4. 아이폰: 설정 → 개인정보 보호 및 보안 → 개발자 모드 켜기, 설정 → 일반 → VPN 및 기기 관리에서 내 Apple ID 신뢰.
