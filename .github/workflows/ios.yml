@@ -1,0 +1,176 @@
+name: iPhone app
+
+# 아이폰 앱을 GitHub의 Mac에서 빌드한다 (Mac이 없어도 됨).
+# 결과 (Actions 탭 → 실행 하나 → Artifacts):
+#   TimeMeter-ipa        Sideloadly로 아이폰에 설치
+#   TimeMeter-simulator  appetize.io에 올려 브라우저에서 써 보기
+# 화면 캡처는 ios-screenshots 브랜치에 올라간다.
+
+on:
+  push:
+    branches: [main, ios-app]
+    paths:
+      - "ios/**"
+      - "index.html"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Put the web app inside
+        run: sh sync-web.sh
+
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project TimeMeter.xcodeproj \
+            -scheme TimeMeter \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log | grep -E "error:|warning: .*(nearly matches|never used|deprecated)|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Build/Products/Release-iphoneos/TimeMeter.app
+
+      - name: Compile errors, if any
+        if: failure()
+        run: |
+          echo "----- errors -----"
+          grep -n "error:" build.log | sort -u | head -120 || true
+
+      - name: Package the .ipa
+        run: |
+          APP=build/Build/Products/Release-iphoneos/TimeMeter.app
+          ls "$APP/PlugIns"
+          # 서명 도구(Sideloadly)가 App Group을 알 수 있게 권한 목록만 담아 임시 서명
+          codesign --force --sign - --entitlements Widgets/TimeMeterWidgets.entitlements "$APP/PlugIns/TimeMeterWidgets.appex"
+          codesign --force --sign - --entitlements App/TimeMeter.entitlements "$APP"
+          codesign -d --entitlements - "$APP" || true
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry TimeMeter.ipa Payload
+          ls -la TimeMeter.ipa
+
+      - name: Attach the .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: TimeMeter-ipa
+          path: ios/TimeMeter.ipa
+
+      - name: Build for Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project TimeMeter.xcodeproj \
+            -scheme TimeMeter \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build-sim \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            build 2>&1 | tee build-sim.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build-sim/Build/Products/Release-iphonesimulator/TimeMeter.app
+          cd build-sim/Build/Products/Release-iphonesimulator
+          zip -qry "$GITHUB_WORKSPACE/ios/TimeMeter-simulator.zip" TimeMeter.app
+
+      - name: Attach the simulator build (for appetize.io)
+        uses: actions/upload-artifact@v4
+        with:
+          name: TimeMeter-simulator
+          path: ios/TimeMeter-simulator.zip
+
+      - name: Screenshots
+        continue-on-error: true
+        run: |
+          set -x
+          APP=build-sim/Build/Products/Release-iphonesimulator/TimeMeter.app
+          BUNDLE=com.astaho27.timemeter
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          best = None
+          for runtime, devices in data.items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devices:
+                  n = d["name"]
+                  if n.startswith("iPhone") and "Pro" not in n and "Plus" not in n and "Max" not in n and "SE" not in n and "e" != n[-1:]:
+                      key = (runtime, n)
+                      if best is None or key > best[0]:
+                          best = (key, d["udid"])
+          print(best[1] if best else "")
+          ')
+          echo "simulator: $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "13:24" --batteryLevel 100 --cellularBars 4 || true
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p shots
+          export SIMCTL_CHILD_TZ=Asia/Seoul
+
+          shot() {
+            name="$1"; wait="$2"; shift 2
+            xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BUNDLE" "$@"
+            sleep "$wait"
+            xcrun simctl io "$UDID" screenshot "shots/$name.png"
+          }
+
+          # 1. 웹 화면 그대로 (예시 일정) — 이때 브리지가 일정을 앱에 넘긴다
+          shot 1-app 12 -demo
+          # 2~5. 그 일정으로 그린 위젯·라이브 액티비티
+          shot 2-widgets-home 5 -gallery home
+          shot 3-widgets-lock 5 -gallery lock
+          shot 4-widgets-warm 5 -gallery lock -galleryShift 197
+          shot 5-widgets-idle 5 -gallery home -galleryShift 40
+          xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "TimeMeter"' --style compact > shots/app-log.txt 2>/dev/null || true
+          ls -la shots
+
+      - name: Publish screenshots to the ios-screenshots branch
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          cp build.log shots/ 2>/dev/null || true
+          cp build-sim.log shots/ 2>/dev/null || true
+          cd shots
+          git init -q
+          git checkout -q -b ios-screenshots
+          git add .
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "iPhone screenshots for ${GITHUB_SHA}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ios-screenshots
+
+      - name: Attach logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            ios/build.log
+            ios/build-sim.log
+          if-no-files-found: ignore

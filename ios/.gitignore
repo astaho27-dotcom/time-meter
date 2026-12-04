@@ -1,0 +1,13 @@
+TimeMeter.xcodeproj/
+App/Info.plist
+App/TimeMeter.entitlements
+Widgets/Info.plist
+Widgets/TimeMeterWidgets.entitlements
+Web/*
+!Web/.gitkeep
+build/
+build-sim/
+Payload/
+shots/
+*.ipa
+*.log
