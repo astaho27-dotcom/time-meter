@@ -4,7 +4,12 @@ import Foundation
 /// 앱이 닫혀 있을 때도 가끔 깨어나 라이브 액티비티를 다음 일정으로 넘긴다.
 /// (언제 깨울지는 iOS가 정한다. 늦게 와도 라이브 액티비티의 '낡은 화면'이 그 사이를 메운다.)
 enum BackgroundRefresh {
-    static let identifier = "com.astaho27.timemeter.refresh"
+    /// SideStore 같은 도구는 다시 서명할 때 번들 ID와 함께 Info.plist의 작업 이름도 바꾼다.
+    /// 이름이 어긋나면 iOS가 등록을 거절하므로, 코드에 박아 두지 않고 Info.plist에 있는 이름을 쓴다.
+    static let identifier: String = {
+        let ids = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String]
+        return ids?.first ?? "com.astaho27.timemeter.refresh"
+    }()
 
     static func schedule(snapshot: MeterSnapshot?) {
         let now = Date()
